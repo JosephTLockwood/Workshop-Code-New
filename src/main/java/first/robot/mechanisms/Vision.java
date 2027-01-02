@@ -4,6 +4,7 @@
 
 package first.robot.mechanisms;
 
+import com.limelightvision.FiducialTarget;
 import com.limelightvision.Limelight;
 import com.limelightvision.LimelightResults;
 import com.limelightvision.PoseEstimate;
@@ -12,6 +13,7 @@ import com.limelightvision.PoseEstimateType;
 import java.util.ArrayList;
 import java.util.List;
 import org.wpilib.command3.Scheduler;
+import org.wpilib.telemetry.Telemetry;
 
 /**
  * Sends AprilTag pose estimates from every Limelight on the robot to the drivetrain's pose
@@ -68,6 +70,14 @@ public class Vision {
     for (Limelight camera : cameras) {
       // Every picture since the last loop, oldest first, so none is skipped or used twice.
       for (LimelightResults frame : camera.readResultsQueue()) {
+        // Where each tag on its own says the robot is, for recording spots on calibration day.
+        for (FiducialTarget tag : frame.fiducialTargets) {
+          if (tag.fielded && tag.ambiguity < 0.7) { // the same check as TagPose
+            String name = "Vision/" + camera.getName() + "/PoseFromTag" + tag.fiducialId;
+            Telemetry.log(name, tag.getRobotPose_FieldSpace().toPose2d());
+          }
+        }
+
         // Two or more tags: MegaTag1, which can fix our heading too.
         PoseEstimate estimate = camera.getPoseEstimate(frame, PoseEstimateType.MT1_WPIBLUE);
         if (estimate.fieldedTagCount < 2) {
